@@ -41,7 +41,8 @@ const els = {
   clearPort: document.querySelector("#clearPort"),
   selectAllPpb: document.querySelector("#selectAllPpb"),
   clearPpb: document.querySelector("#clearPpb"),
-  tabs: [...document.querySelectorAll(".tab-button")]
+  tabs: [...document.querySelectorAll(".tab-button[data-mode]")],
+  kanbanTab: document.querySelector("#kanbanTab")
 };
 
 init();
@@ -57,6 +58,9 @@ function init() {
 
   els.tabs.forEach(tab => {
     tab.addEventListener("click", () => setMode(tab.dataset.mode));
+  });
+  els.kanbanTab.addEventListener("click", () => {
+    location.href = els.kanbanTab.dataset.href;
   });
 
   els.loadExcelButton.addEventListener("click", loadExcelGroups);

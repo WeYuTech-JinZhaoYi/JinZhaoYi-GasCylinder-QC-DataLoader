@@ -84,7 +84,7 @@
 | --- | --- | --- | --- |
 | `GET` | `/api/kanban` | A 電子看板（`wwwroot/kanban.html`）的唯讀資料。只執行 SELECT，不寫入任何資料表。 | 選用 `date`（`yyyyMMdd`，預設伺服器當天）、`days`（1～365，預設 30） |
 
-看板頁面 `kanban.html` 是靜態檔，一律可開啟；API 關閉時頁面會顯示「更新失敗」。頁面每 60 秒重抓一次，網址可帶 `?date=yyyyMMdd&days=N` 轉給 API。
+看板頁面 `kanban.html` 從作業頁（`index.html`）頁籤列最右邊的「電子看板」頁籤進入，在同一個視窗開啟。它是靜態檔，一律可開啟；API 關閉時頁面會顯示「更新失敗」。頁面每 60 秒重抓一次，網址可帶 `?date=yyyyMMdd&days=N` 轉給 API。
 
 | 回應欄位 | 意義 | 資料來源 |
 | --- | --- | --- |

@@ -120,6 +120,32 @@ public sealed class KanbanEndpointTests
         (html + script).Should().NotContain("·");
     }
 
+    [Fact]
+    public async Task Work_page_has_kanban_tab_as_last_tab_and_mode_tabs_ignore_it()
+    {
+        await using var factory = new KanbanApiFactory(new StubKanbanRepository(), apiEnabled: true);
+        using var client = factory.CreateClient();
+
+        var html = await client.GetStringAsync("/index.html");
+        var script = await client.GetStringAsync("/app.js");
+
+        var tabs = Regex.Match(html, "<nav class=\"mode-tabs\"[^>]*>(.*?)</nav>", RegexOptions.Singleline);
+        tabs.Success.Should().BeTrue();
+        var buttons = Regex.Matches(tabs.Groups[1].Value, "<button[^>]*>([^<]*)</button>")
+            .Select(match => match.Value)
+            .ToArray();
+        buttons.Should().HaveCount(3);
+        buttons[^1].Should().Contain("class=\"tab-button\"")
+            .And.Contain("data-href=\"kanban.html\"")
+            .And.Contain(">電子看板<")
+            .And.NotContain("data-mode");
+
+        // 模式頁籤只選有 data-mode 的按鈕，點「電子看板」不會先切換模式；跳轉在同一個視窗。
+        script.Should().Contain("document.querySelectorAll(\".tab-button[data-mode]\")");
+        script.Should().Contain("location.href = els.kanbanTab.dataset.href");
+        script.Should().NotContain("window.open");
+    }
+
     private sealed class KanbanApiFactory(
         StubKanbanRepository repository,
         bool apiEnabled) : WebApplicationFactory<Program>

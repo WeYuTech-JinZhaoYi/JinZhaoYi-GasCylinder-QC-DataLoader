@@ -151,4 +151,4 @@ CSV 與 COA 的新流程讀取 Excel PPB history，不讀舊 `PORT_PPB` 新資�
 | COA Excel／PDF 版面 | `CoaWorkbookExporter`、`SpreadsheetPdfConverter`、COA templates |
 | API request／response | `Program.cs`、`DataModels` |
 | 前端操作 | `wwwroot/index.html`、`wwwroot/app.js`、`wwwroot/styles.css` |
-| A 電子看板（唯讀） | `wwwroot/kanban.html`／`kanban.js`／`kanban.css`、`KanbanRepository`、`KanbanBoardBuilder`；欄位說明見 [API 參考](API.md#電子看板) |
+| A 電子看板（唯讀） | `wwwroot/kanban.html`／`kanban.js`／`kanban.css`、`KanbanRepository`、`KanbanBoardBuilder`；入口是作業頁頁籤列的「電子看板」；欄位說明見 [API 參考](API.md#電子看板) |
