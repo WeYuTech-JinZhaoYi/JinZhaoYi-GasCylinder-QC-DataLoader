@@ -1,236 +1,316 @@
-/*
- * 看板只補大螢幕需要的部分；頁首、面板、徽章、顏色全部沿用 styles.css。
- * 不在這裡新增色碼，狀態色一律用 styles.css 的變數。
- */
-
-/* 全螢幕不捲動：頁首 35px，下方留給固定頁尾。 */
-.kanban-page {
-  height: 100vh;
-  overflow: hidden;
+/* 傳統工廠看板（規格第 3 版）：深藍頁首、格線表格、純文字狀態；無圓角、無陰影、無卡片、無膠囊標籤。 */
+* {
+  box-sizing: border-box;
 }
 
-.kanban-page .app-shell {
-  height: calc(100vh - 35px);
-  min-height: 0;
-  padding: 14px 0 40px;
+[hidden] {
+  display: none !important;
 }
 
-/* 從 3～5 公尺外看：字級放大，數字等寬。 */
-.kanban-page .topbar h1 {
-  font-size: clamp(25px, 1.9vw, 36px);
+html,
+body {
+  margin: 0;
+  height: 100%;
 }
 
-.kanban-page .subtitle {
-  font-size: clamp(14px, 0.95vw, 18px);
-}
-
-.kanban-status {
+body {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-}
-
-.kanban-date {
-  font-size: clamp(24px, 1.9vw, 36px);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-
-.kanban-status .status-line {
-  min-height: 0;
-  margin: 4px 0 0;
-  font-size: clamp(13px, 0.85vw, 16px);
-}
-
-.kanban-summary {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-}
-
-.kanban-page .summary-grid span {
-  font-size: clamp(13px, 0.95vw, 18px);
-}
-
-.kanban-page .summary-grid strong {
-  margin-top: 4px;
-  font-size: clamp(36px, 3.2vw, 60px);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.05;
-}
-
-.kanban-page .summary-grid .kanban-note {
-  margin-top: 4px;
-  font-size: clamp(12px, 0.8vw, 15px);
-}
-
-/* 狀態色：完成／合格 = success，錯誤／不合格／待處理 = danger，進行中 = accent。 */
-.status-progress {
-  color: var(--accent);
-}
-
-#todoBox.is-alert {
-  border-color: var(--danger);
-}
-
-#todoBox.is-alert strong {
-  color: var(--danger);
-}
-
-.kanban-workspace {
-  flex: 1 1 auto;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr);
-}
-
-.kanban-workspace .panel {
-  min-height: 0;
-}
-
-.kanban-page .panel-header h2 {
-  font-size: clamp(16px, 1.25vw, 24px);
-}
-
-.kanban-page .panel-header .badge {
-  font-size: clamp(12px, 0.8vw, 15px);
-}
-
-.kanban-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: 4px 14px 10px;
   overflow: hidden;
+  color: #111;
+  background: #fff;
+  font-family: "Microsoft JhengHei", sans-serif;
+  font-size: 20px;
 }
 
-.kanban-table {
+/* 頁首 */
+.top {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 8px 20px;
+  color: #1d3c6e;
+  background: #fff;
+  border-bottom: 4px solid #1d3c6e;
+}
+
+.top img {
+  height: 44px;
+}
+
+.top h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+
+.top .when {
+  margin-left: auto;
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.top .when small {
+  display: block;
+  font-size: 15px;
+  font-weight: 400;
+  color: #555;
+}
+
+/* 連線失敗：這行改紅字說明。 */
+.top .when small.is-error {
+  color: #b42318;
+  font-weight: 700;
+}
+
+/* 格線表格 */
+table {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
 }
 
-.kanban-table th,
-.kanban-table td {
-  padding: 8px 6px;
+th,
+td {
+  padding: 6px 10px;
   overflow: hidden;
-  text-align: left;
+  font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
-  border-bottom: 1px solid var(--line);
+  border: 1px solid #8a96a3;
 }
 
-.kanban-table th {
-  color: var(--muted);
-  font-size: clamp(12px, 0.8vw, 15px);
-  font-weight: 650;
-  border-bottom-color: var(--line-strong);
+th {
+  font-size: 18px;
+  font-weight: 700;
+  text-align: left;
+  background: #dfe6ee;
 }
 
-.kanban-table td {
-  font-size: clamp(15px, 1.1vw, 21px);
-  font-variant-numeric: tabular-nums;
+/* 上方統計列 */
+.sum-wrap {
+  padding: 12px 12px 0;
 }
 
-.kanban-table .num {
-  text-align: right;
+.sum {
+  table-layout: auto;
 }
 
-.kanban-table .empty {
+.sum th {
   text-align: center;
 }
 
-.kanban-table .col-lot {
-  width: 9.2em;
+.sum td {
+  padding: 4px 6px;
+  font-size: 20px;
+  text-align: center;
 }
 
-.kanban-table .col-num {
+.sum b {
+  display: block;
+  font-size: 40px;
+  line-height: 1.15;
+}
+
+/* 左右兩欄 */
+.wrap {
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  min-height: 0;
+  padding: 12px;
+}
+
+.col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 區塊依內容高度，超過可用高度就截在上限並由 kanban.js 翻頁。 */
+.block {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 100%;
+}
+
+.col-split .block {
+  max-height: calc(50% - 6px);
+}
+
+.block-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cap {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 10px;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  background: #1d3c6e;
+}
+
+.cap span {
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.w-lot {
+  width: 9.6em;
+}
+
+.w-num {
   width: 4.2em;
 }
 
-.kanban-table .col-result {
+.w-time {
   width: 7.4em;
 }
 
-.kanban-table .col-time {
-  width: 8.2em;
+.w-clock {
+  width: 7em;
 }
 
-.kanban-table .badge {
-  font-weight: 650;
+.w-result {
+  width: 6em;
 }
 
-/* QC 結果徽章：沿用 .badge，外框與字色用狀態變數。 */
-.badge.status-ok,
-.badge.status-error {
-  background: var(--surface);
-  border: 1px solid currentColor;
+.w-type {
+  width: 7em;
 }
 
-.kanban-page-text {
-  flex: 0 0 auto;
-  margin: 0;
-  padding: 6px 14px 10px;
-  color: var(--muted);
-  font-size: clamp(12px, 0.8vw, 15px);
-  text-align: right;
+td.wrap-text {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-.kanban-todo h3 {
+/* 狀態只用色字 */
+.ok {
+  color: #047857;
+  font-weight: 700;
+}
+
+.ng {
+  color: #b42318;
+  font-weight: 700;
+}
+
+.ip {
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.gr {
+  color: #555;
+}
+
+.sum .ok,
+.sum .ng {
+  font-weight: 400;
+}
+
+.sum .ok b,
+.sum .ng b {
+  font-weight: 700;
+}
+
+tr.alert td {
+  background: #fdecea;
+}
+
+td.empty {
+  color: #555;
+  text-align: center;
+}
+
+/* 頁尾 */
+.foot {
   display: flex;
-  gap: 8px;
-  align-items: center;
-  margin: 8px 0 0;
-  font-size: clamp(15px, 1.05vw, 20px);
-  font-weight: 650;
-}
-
-.kanban-todo .badge.is-alert {
-  color: var(--surface);
-  background: var(--danger);
-}
-
-.kanban-todo .row-item {
-  display: block;
-}
-
-.kanban-todo .title-line {
   justify-content: space-between;
-  font-size: clamp(14px, 1vw, 19px);
-  font-weight: 650;
+  padding: 4px 12px;
+  color: #555;
+  font-size: 14px;
+  border-top: 1px solid #ccc;
 }
 
-.kanban-todo .meta {
-  margin-top: 2px;
-  font-size: clamp(12px, 0.85vw, 16px);
-}
-
-.kanban-todo .title-line .when {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* 窄螢幕（非看板情境）改回可捲動。 */
+/* 窄螢幕（非看板情境）：改單欄、可捲動。 */
 @media (max-width: 1100px) {
-  .kanban-page {
+  html,
+  body {
     height: auto;
+  }
+
+  body {
     overflow: auto;
+    font-size: 16px;
   }
 
-  .kanban-page .app-shell {
-    height: auto;
+  .top {
+    flex-wrap: wrap;
   }
 
-  .kanban-summary {
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  .top h1 {
+    font-size: 24px;
   }
 
-  .kanban-workspace {
-    grid-template-columns: minmax(0, 1fr);
+  .top .when {
+    margin-left: 0;
+    font-size: 20px;
+    text-align: left;
+    white-space: normal;
   }
 
-  .kanban-body {
+  .wrap,
+  .col {
+    flex: none;
+  }
+
+  .sum {
+    table-layout: fixed;
+  }
+
+  .sum th,
+  .sum td {
+    padding: 4px 2px;
+    font-size: 13px;
+    white-space: normal;
+  }
+
+  .sum b {
+    font-size: 26px;
+  }
+
+  th,
+  td {
+    padding: 4px 6px;
+    font-size: 14px;
+  }
+
+  .wrap {
+    flex-direction: column;
+  }
+
+  .block,
+  .col-split .block {
+    flex: 0 0 auto;
+    max-height: none;
+  }
+
+  .block-body {
     overflow: visible;
-  }
-}
-
-@media (max-width: 720px) {
-  .kanban-status {
-    align-items: flex-start;
   }
 }

@@ -4,120 +4,82 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>標準氣體 QC 看板</title>
-  <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="kanban.css">
 </head>
-<body class="kanban-page">
-  <header class="site-header">
-    <div class="brand-row">
-      <div class="brand-name">
-        <img class="brand-logo" src="image/jinzhaoyi-logo-cropped.jpg" alt="金兆益科技">
-      </div>
-      <div class="brand-divider"></div>
-      <div class="module-name">STD 電子看板</div>
-    </div>
-    <div class="session-row">
-      <span>現在時間</span>
-      <strong id="clockText">--:--:--</strong>
+<body>
+  <header class="top">
+    <img src="image/jinzhaoyi-logo-cropped.jpg" alt="金兆益科技">
+    <h1>標準氣體 QC 看板</h1>
+    <div class="when">
+      <span id="boardDate">----/--/--</span>　<span id="clockText">--:--</span>
+      <small id="updateText">每 60 秒自動更新</small>
     </div>
   </header>
 
-  <main class="app-shell">
-    <header class="topbar">
-      <div>
-        <h1>標準氣體 QC 看板</h1>
-        <p id="windowText" class="subtitle">載入中</p>
-      </div>
-      <div class="kanban-status">
-        <strong id="boardDate" class="kanban-date">----/--/--</strong>
-        <p id="updateText" class="status-line">尚未更新</p>
-      </div>
-    </header>
+  <div class="sum-wrap">
+    <table class="sum">
+      <tr>
+        <th>當日 STD 匯入</th>
+        <th>當日 PORT 匯入</th>
+        <th>待計算批號</th>
+        <th>當日 QC 合格</th>
+        <th>當日 QC 不合格</th>
+        <th>待處理</th>
+      </tr>
+      <tr>
+        <td><b id="stdRows">-</b>筆／<span id="stdLots">-</span> 批</td>
+        <td><b id="portRows">-</b>筆／<span id="portLots">-</span> 批</td>
+        <td><b id="pendingCount">-</b>批</td>
+        <td class="ok"><b id="dayPass">-</b>批</td>
+        <td class="ng"><b id="dayFail">-</b>批</td>
+        <td id="todoCell"><b id="todoTotal">-</b>件</td>
+      </tr>
+    </table>
+  </div>
 
-    <section class="summary-grid kanban-summary" aria-label="摘要">
-      <div>
-        <span>當日 STD 匯入（筆）</span>
-        <strong id="stdRows">-</strong>
-        <span class="kanban-note"><b id="stdLots">-</b> 個批號</span>
-      </div>
-      <div>
-        <span>當日 PORT 匯入（筆）</span>
-        <strong id="portRows">-</strong>
-        <span class="kanban-note"><b id="portLots">-</b> 個批號</span>
-      </div>
-      <div>
-        <span>待計算批號</span>
-        <strong id="pendingCount" class="status-progress">-</strong>
-        <span class="kanban-note">已匯入 PORT，尚未產出 Query2</span>
-      </div>
-      <div>
-        <span>當日 QC 合格（批）</span>
-        <strong id="dayPass" class="status-ok">-</strong>
-        <span id="windowPass" class="kanban-note">-</span>
-      </div>
-      <div>
-        <span>當日 QC 不合格（批）</span>
-        <strong id="dayFail" class="status-error">-</strong>
-        <span id="dayOther" class="kanban-note">-</span>
-      </div>
-      <div id="todoBox">
-        <span>待處理</span>
-        <strong id="todoTotal">-</strong>
-        <span class="kanban-note">QC 不合格＋匯入錯誤</span>
-      </div>
-    </section>
-
-    <section class="workspace kanban-workspace">
-      <section class="panel">
-        <div class="panel-header">
-          <h2>待計算批號</h2>
-          <span id="pendingHint" class="badge"></span>
-        </div>
-        <div class="kanban-body" data-pager="pending">
-          <table class="kanban-table">
+  <main class="wrap">
+    <div class="col col-split">
+      <section class="block">
+        <div class="cap">待計算批號<span id="pendingHint"></span></div>
+        <div class="block-body">
+          <table>
             <thead>
-              <tr><th class="col-lot">批號</th><th>樣品</th><th class="num col-num">筆數</th><th class="col-time">最後匯入</th></tr>
+              <tr><th class="w-lot">批號</th><th>樣品</th><th class="w-num">筆數</th><th class="w-time">最後匯入</th></tr>
             </thead>
             <tbody id="pendingRows"></tbody>
           </table>
         </div>
-        <p id="pendingPage" class="kanban-page-text" hidden></p>
       </section>
-
-      <section class="panel">
-        <div class="panel-header">
-          <h2>當日 QC 判定</h2>
-          <span class="badge">Query2 正式匯出後寫回</span>
-        </div>
-        <div class="kanban-body" data-pager="qc">
-          <table class="kanban-table">
+      <section class="block">
+        <div class="cap">待處理事項<span id="todoHint"></span></div>
+        <div class="block-body">
+          <table>
             <thead>
-              <tr><th class="col-lot">批號</th><th>樣品</th><th class="col-result">結果</th><th class="col-time">匯出時間</th></tr>
+              <tr><th class="w-type">類型</th><th class="w-lot">批號</th><th>內容</th><th class="w-time">時間</th></tr>
+            </thead>
+            <tbody id="todoRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+    <div class="col">
+      <section class="block">
+        <div class="cap">當日 QC 判定<span id="qcHint">正式匯出後寫回</span></div>
+        <div class="block-body">
+          <table>
+            <thead>
+              <tr><th class="w-lot">批號</th><th>樣品</th><th class="w-result">結果</th><th class="w-clock">匯出時間</th></tr>
             </thead>
             <tbody id="qcRows"></tbody>
           </table>
         </div>
-        <p id="qcPage" class="kanban-page-text" hidden></p>
       </section>
-
-      <section class="panel">
-        <div class="panel-header">
-          <h2>待處理事項</h2>
-          <span id="todoHint" class="badge"></span>
-        </div>
-        <div class="kanban-body kanban-todo">
-          <h3>QC 不合格 <span id="failCount" class="badge">0</span></h3>
-          <div id="failList"></div>
-          <h3>匯入錯誤 <span id="errorCount" class="badge">0</span></h3>
-          <div id="errorList"></div>
-        </div>
-      </section>
-    </section>
+    </div>
   </main>
 
-  <footer class="site-footer">
-    <span class="footer-mark">W</span>
-    <span>威友科技 Corp. 2026 WeYu Technology Co., Ltd. All Rights Reserved.</span>
+  <footer class="foot">
+    <span id="windowText">資料來源：STD 系統資料庫</span>
+    <span>威友科技</span>
   </footer>
 
   <script src="kanban.js"></script>

@@ -104,19 +104,23 @@ public sealed class KanbanEndpointTests
             html.Should().Contain($"id=\"{id}\"", because: $"kanban.js renders into #{id}");
         }
 
-        // 規格第 2 版：沿用原系統 styles.css，看板 CSS 只補大螢幕需要的部分，不自帶色碼或字型。
-        html.IndexOf("href=\"styles.css\"", StringComparison.Ordinal)
-            .Should().BeGreaterThan(0)
-            .And.BeLessThan(html.IndexOf("href=\"kanban.css\"", StringComparison.Ordinal));
-        html.Should().Contain("class=\"site-header\"")
-            .And.Contain("class=\"topbar\"")
-            .And.Contain("class=\"summary-grid kanban-summary\"")
-            .And.Contain("class=\"panel-header\"");
-        css.Should().NotMatchRegex("#[0-9a-fA-F]{3,8}\\b");
-        css.Should().NotContain("font-family");
-        css.Should().Contain("var(--danger)").And.Contain("var(--accent)");
-        html.Should().Contain("class=\"status-ok\"").And.Contain("class=\"status-error\"");
-        script.Should().Contain("badge status-ok").And.Contain("badge status-error");
+        // 規格第 3 版：傳統工廠看板。深藍頁首＋格線表格，左欄上下兩塊、右欄一塊，狀態只用色字。
+        html.Should().Contain("href=\"kanban.css\"").And.NotContain("href=\"styles.css\"");
+        html.Should().Contain("<header class=\"top\">")
+            .And.Contain("<table class=\"sum\">")
+            .And.Contain("class=\"col col-split\"");
+        Regex.Matches(html, "<section class=\"block\">").Should().HaveCount(3);
+        var captions = Regex.Matches(html, "<div class=\"cap\">([^<]+)<")
+            .Select(match => match.Groups[1].Value)
+            .ToArray();
+        captions.Should().Equal("待計算批號", "待處理事項", "當日 QC 判定");
+        html.Should().Contain("<th class=\"w-type\">類型</th>");
+
+        // 頁首白底，下緣一條 4px 深藍粗線。
+        css.Should().Contain("border-bottom: 4px solid #1d3c6e");
+        css.Should().NotContain("border-radius").And.NotContain("box-shadow");
+        script.Should().Contain("class=\"ok\"").And.Contain("class=\"ng\"").And.Contain("class=\"alert\"");
+        script.Should().NotContain("badge");
         (html + script).Should().NotContain("·");
     }
 
