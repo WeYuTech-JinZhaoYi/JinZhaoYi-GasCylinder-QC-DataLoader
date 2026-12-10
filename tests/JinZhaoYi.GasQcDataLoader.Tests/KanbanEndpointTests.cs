@@ -130,6 +130,21 @@ public sealed class KanbanEndpointTests
         (html + script).Should().NotContain("·");
     }
 
+    // 正式機掛在 IIS 子應用程式 /JinZhaoYi.GasQcDataLoader 下，頁面引用的靜態檔一律用相對路徑，
+    // 否則 /styles.css、/app.js 會指到網站根目錄而 404。
+    [Theory]
+    [InlineData("/index.html")]
+    [InlineData("/kanban.html")]
+    public async Task Pages_reference_static_files_with_relative_paths(string page)
+    {
+        await using var factory = new KanbanApiFactory(new StubKanbanRepository(), apiEnabled: true);
+        using var client = factory.CreateClient();
+
+        var html = await client.GetStringAsync(page);
+
+        Regex.Matches(html, "(?:href|src)=\"/[^/]").Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Work_page_has_kanban_tab_as_last_tab_and_mode_tabs_ignore_it()
     {
