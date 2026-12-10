@@ -348,6 +348,11 @@ input[type="radio"] {
   color: #111827;
 }
 
+/* 跳到其他頁的頁籤（例如電子看板）靠頁籤列右端。 */
+.tab-button.tab-end {
+  margin-left: auto;
+}
+
 .controls,
 .summary-grid,
 .panel {
@@ -668,6 +673,10 @@ input[type="radio"] {
   .mode-tabs {
     display: grid;
     grid-template-columns: 1fr 1fr;
+  }
+
+  .tab-button.tab-end {
+    margin-left: 0;
   }
 
   .top-actions {

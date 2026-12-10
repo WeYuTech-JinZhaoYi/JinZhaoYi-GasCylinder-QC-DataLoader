@@ -128,6 +128,7 @@ public sealed class KanbanEndpointTests
 
         var html = await client.GetStringAsync("/index.html");
         var script = await client.GetStringAsync("/app.js");
+        var styles = await client.GetStringAsync("/styles.css");
 
         var tabs = Regex.Match(html, "<nav class=\"mode-tabs\"[^>]*>(.*?)</nav>", RegexOptions.Singleline);
         tabs.Success.Should().BeTrue();
@@ -135,10 +136,13 @@ public sealed class KanbanEndpointTests
             .Select(match => match.Value)
             .ToArray();
         buttons.Should().HaveCount(3);
-        buttons[^1].Should().Contain("class=\"tab-button\"")
+        buttons[^1].Should().Contain("class=\"tab-button tab-end\"")
             .And.Contain("data-href=\"kanban.html\"")
             .And.Contain(">電子看板<")
             .And.NotContain("data-mode");
+
+        // 同一排，但推到頁籤列右端。
+        Regex.IsMatch(styles, @"\.tab-button\.tab-end\s*\{\s*margin-left:\s*auto;").Should().BeTrue();
 
         // 模式頁籤只選有 data-mode 的按鈕，點「電子看板」不會先切換模式；跳轉在同一個視窗。
         script.Should().Contain("document.querySelectorAll(\".tab-button[data-mode]\")");
