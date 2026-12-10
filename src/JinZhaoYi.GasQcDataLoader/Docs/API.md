@@ -1,6 +1,6 @@
 # API 參考
 
-本文件對應目前 `Program.cs` 註冊的 26 個 endpoints。所有 endpoints 只有在 `Scheduler:DownloadApi:Enabled=true` 時存在。
+本文件對應目前 `Program.cs` 註冊的 27 個 endpoints。所有 endpoints 只有在 `Scheduler:DownloadApi:Enabled=true` 時存在。
 
 目前程式沒有 Swagger／OpenAPI、認證或授權 middleware，而且 CORS 允許所有 origin。部署時應由內部網路、反向代理或其他基礎設施限制存取，不要直接暴露到公開網路。
 
@@ -77,6 +77,28 @@
 | --- | --- | --- |
 | `GET` | `/api/downloads/cylinder-qc/{batchDate}` | 從匯出根目錄尋找並下載既有 `Cylinder_Qc[...]xlsx`。 |
 | `GET` | `/api/downloads/to14c-csv/{sampleName}` | 依 sample name 尋找既有 TO14C CSV。 |
+
+### 電子看板
+
+| Method | Path | 用途 | 主要輸入 |
+| --- | --- | --- | --- |
+| `GET` | `/api/kanban` | A 電子看板（`wwwroot/kanban.html`）的唯讀資料。只執行 SELECT，不寫入任何資料表。 | 選用 `date`（`yyyyMMdd`，預設伺服器當天）、`days`（1～365，預設 30） |
+
+看板頁面 `kanban.html` 是靜態檔，一律可開啟；API 關閉時頁面會顯示「更新失敗」。頁面每 60 秒重抓一次，網址可帶 `?date=yyyyMMdd&days=N` 轉給 API。
+
+| 回應欄位 | 意義 | 資料來源 |
+| --- | --- | --- |
+| `imports` | `date` 當天匯入的 STD／PORT raw 筆數與批號數。 | `ZZ_NF_GAS_QC_LOT_STD`、`ZZ_NF_GAS_QC_LOT_PORT` 的 `CREATE_TIME`（匯入當下時間）。 |
+| `pending` | 待計算批號：區間內有 PORT raw，但 `LotNo` 從未出現在 Excel PPB history。 | `ZZ_NF_GAS_QC_LOT_PORT` 對 `ZZ_NF_GAS_QC_EXCEL_PPB_HISTORY.LotNo`。 |
+| `qc.day`／`qc.window` | 當天／區間內正式匯出 Query2 的批號，依 MFG LOT `Result` 分 Pass、Fail、其他（查無 MFG LOT 或非 Pass／Fail）。 | `ZZ_NF_GAS_QC_EXCEL_PPB_HISTORY.ExcelExportedAt` 決定批號與日期，`ZZ_NF_GAS_MFG_LOT.Result`／`FailDesc` 決定結果。 |
+| `todo.qcFailLots` | 區間內正式匯出且 `Result=Fail` 的批號與 `FailDesc`。 | 同上。 |
+| `todo.importErrors` | 區間內 `LAST_OCCURRED_AT` 的匯入錯誤，最多 200 筆；`importErrorCount` 是總數。 | `ZZ_NF_GAS_QC_ERROR_LOG`。 |
+
+區間是 `[date − days + 1, date]`，含 `date` 當天。限制：
+
+- 錯誤表沒有「已處理」欄位，所以已排除的錯誤在區間內仍會列出。
+- 同一批號在不同日期重複匯出時，以區間內最後一次匯出時間歸日；結果讀 MFG LOT 目前的值。
+- `QcResultWriteback.OnQuantImport=true` 時 Quant 匯入也會回寫 `Result`；看板只計入有 Excel PPB history 的批號，不含這類回寫。
 
 ## 主要 request 範例
 

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>標準氣體 QC 看板</title>
+  <link rel="stylesheet" href="kanban.css">
+</head>
+<body>
+  <header class="board-header">
+    <div class="board-title">
+      <img class="board-logo" src="image/jinzhaoyi-logo-cropped.jpg" alt="金兆益科技">
+      <div>
+        <h1>標準氣體 QC 看板</h1>
+        <p id="windowText">STD 計算 · 載入中</p>
+      </div>
+    </div>
+    <div class="board-status">
+      <div id="boardDate" class="board-date">----/--/--</div>
+      <div id="updateText" class="update-text">尚未更新</div>
+    </div>
+  </header>
+
+  <main class="board">
+    <section class="tiles" aria-label="摘要">
+      <article class="tile">
+        <h2>當日 STD 匯入</h2>
+        <div class="tile-value"><span id="stdRows">-</span><small>筆</small></div>
+        <p id="stdLots" class="tile-note">-</p>
+      </article>
+      <article class="tile">
+        <h2>當日 PORT 匯入</h2>
+        <div class="tile-value"><span id="portRows">-</span><small>筆</small></div>
+        <p id="portLots" class="tile-note">-</p>
+      </article>
+      <article class="tile tile-warn">
+        <h2>待計算批號</h2>
+        <div class="tile-value"><span id="pendingCount">-</span><small>批</small></div>
+        <p class="tile-note">已匯入 PORT，尚未產出 Query2</p>
+      </article>
+      <article class="tile tile-pass">
+        <h2>當日 QC 合格</h2>
+        <div class="tile-value"><span id="dayPass">-</span><small>批</small></div>
+        <p id="windowPass" class="tile-note">-</p>
+      </article>
+      <article class="tile tile-fail">
+        <h2>當日 QC 不合格</h2>
+        <div class="tile-value"><span id="dayFail">-</span><small>批</small></div>
+        <p id="dayOther" class="tile-note">-</p>
+      </article>
+    </section>
+
+    <section class="panels">
+      <article class="panel">
+        <header class="panel-head">
+          <h2>待計算批號</h2>
+          <span id="pendingHint" class="panel-hint"></span>
+        </header>
+        <table>
+          <thead>
+            <tr><th class="col-lot">批號</th><th>樣品</th><th class="num col-num">筆數</th><th class="col-time">最後匯入</th></tr>
+          </thead>
+          <tbody id="pendingRows"></tbody>
+        </table>
+        <p id="pendingMore" class="more" hidden></p>
+      </article>
+
+      <article class="panel">
+        <header class="panel-head">
+          <h2>當日 QC 判定</h2>
+          <span class="panel-hint">Query2 正式匯出後寫回</span>
+        </header>
+        <table>
+          <thead>
+            <tr><th class="col-lot">批號</th><th>樣品</th><th class="col-result">結果</th><th class="col-time">匯出時間</th></tr>
+          </thead>
+          <tbody id="qcRows"></tbody>
+        </table>
+        <p id="qcMore" class="more" hidden></p>
+      </article>
+
+      <article class="panel panel-todo">
+        <header class="panel-head">
+          <h2>待處理事項</h2>
+          <span id="todoHint" class="panel-hint"></span>
+        </header>
+        <h3>QC 不合格 <span id="failCount" class="count-badge">0</span></h3>
+        <ul id="failList" class="todo-list"></ul>
+        <h3>匯入錯誤 <span id="errorCount" class="count-badge">0</span></h3>
+        <ul id="errorList" class="todo-list"></ul>
+      </article>
+    </section>
+  </main>
+
+  <script src="kanban.js"></script>
+</body>
+</html>

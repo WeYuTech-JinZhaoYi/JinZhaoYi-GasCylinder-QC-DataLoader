@@ -1,0 +1,143 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using FluentAssertions;
+using JinZhaoYi.GasQcDataLoader.DataModels;
+using JinZhaoYi.GasQcDataLoader.Services.Interface;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+
+namespace JinZhaoYi.GasQcDataLoader.Tests;
+
+public sealed class KanbanEndpointTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 10, 14, 30, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task Defaults_to_today_and_thirty_day_window()
+    {
+        var repository = new StubKanbanRepository();
+        await using var factory = new KanbanApiFactory(repository, apiEnabled: true);
+        using var client = factory.CreateClient();
+
+        var payload = await client.GetFromJsonAsync<JsonElement>("/api/kanban");
+
+        repository.Calls.Should().ContainSingle().Which.Should().Be((new DateTime(2026, 12, 10), new DateTime(2026, 11, 11)));
+        payload.GetProperty("date").GetString().Should().Be("20261210");
+        payload.GetProperty("windowStartDate").GetString().Should().Be("20261111");
+        payload.GetProperty("lookbackDays").GetInt32().Should().Be(30);
+        payload.GetProperty("imports").GetProperty("portRows").GetInt32().Should().Be(36);
+        payload.GetProperty("pending").GetProperty("lotCount").GetInt32().Should().Be(1);
+        payload.GetProperty("qc").GetProperty("day").GetProperty("fail").GetInt32().Should().Be(1);
+        payload.GetProperty("todo").GetProperty("qcFailLots")[0].GetProperty("failDesc").GetString().Should().Be("濃度超出上下限");
+        payload.GetProperty("todo").GetProperty("importErrorCount").GetInt32().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Accepts_explicit_date_and_days()
+    {
+        var repository = new StubKanbanRepository();
+        await using var factory = new KanbanApiFactory(repository, apiEnabled: true);
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/kanban?date=20261124&days=7");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        repository.Calls.Should().ContainSingle().Which.Should().Be((new DateTime(2026, 11, 24), new DateTime(2026, 11, 18)));
+    }
+
+    [Theory]
+    [InlineData("/api/kanban?date=2026-12-10", "date must use yyyyMMdd format.")]
+    [InlineData("/api/kanban?days=0", "days must be between 1 and 365.")]
+    [InlineData("/api/kanban?days=366", "days must be between 1 and 365.")]
+    public async Task Rejects_invalid_query_without_reading_database(string url, string message)
+    {
+        var repository = new StubKanbanRepository();
+        await using var factory = new KanbanApiFactory(repository, apiEnabled: true);
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync(url);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var payload = await response.Content.ReadFromJsonAsync<JsonElement>();
+        payload.GetProperty("message").GetString().Should().Be(message);
+        repository.Calls.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Api_is_not_registered_when_download_api_is_disabled_but_page_is_still_served()
+    {
+        var repository = new StubKanbanRepository();
+        await using var factory = new KanbanApiFactory(repository, apiEnabled: false);
+        using var client = factory.CreateClient();
+
+        using var apiResponse = await client.GetAsync("/api/kanban");
+        using var pageResponse = await client.GetAsync("/kanban.html");
+
+        apiResponse.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        repository.Calls.Should().BeEmpty();
+        pageResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await pageResponse.Content.ReadAsStringAsync()).Should().Contain("kanban.js");
+    }
+
+    private sealed class KanbanApiFactory(
+        StubKanbanRepository repository,
+        bool apiEnabled) : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseEnvironment("Testing");
+            builder.UseSetting("AppLogging:File:Enabled", "false");
+            builder.UseSetting("AppLogging:Seq:Enabled", "false");
+            builder.UseSetting("Scheduler:DownloadApi:Enabled", apiEnabled ? "true" : "false");
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<IHostedService>();
+                services.RemoveAll<IKanbanRepository>();
+                services.AddSingleton<IKanbanRepository>(repository);
+                services.RemoveAll<TimeProvider>();
+                services.AddSingleton<TimeProvider>(new FixedTimeProvider(Now));
+            });
+        }
+    }
+
+    private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
+
+    private sealed class StubKanbanRepository : IKanbanRepository
+    {
+        public List<(DateTime Date, DateTime WindowStart)> Calls { get; } = [];
+
+        public Task<KanbanSnapshot> GetSnapshotAsync(
+            DateTime date,
+            DateTime windowStart,
+            CancellationToken cancellationToken)
+        {
+            Calls.Add((date, windowStart));
+            return Task.FromResult(new KanbanSnapshot
+            {
+                Imports = new KanbanImportCounts { StdRows = 6, StdLots = 1, PortRows = 36, PortLots = 6 },
+                PendingLots = [new KanbanPendingLot { LotNo = "25120800001", PortRowCount = 6 }],
+                QcLots =
+                [
+                    new KanbanQcLot
+                    {
+                        LotNo = "25120800002",
+                        Result = "Fail",
+                        FailDesc = "濃度超出上下限",
+                        LastExportedAt = date.AddHours(9)
+                    }
+                ],
+                ImportErrorCount = 1,
+                ImportErrors = [new KanbanImportError { ErrorType = "MfgLotNotFound", OccurrenceCount = 1 }]
+            });
+        }
+    }
+}

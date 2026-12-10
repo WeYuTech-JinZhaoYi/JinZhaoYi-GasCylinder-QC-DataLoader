@@ -35,6 +35,8 @@ try
     builder.Services.AddSingleton<IRawRowFactory, RawRowFactory>();
     builder.Services.AddSingleton<ICalculationService, CalculationService>();
     builder.Services.AddSingleton<IDapperRepository, DapperRepository>();
+    builder.Services.AddSingleton<IKanbanRepository, KanbanRepository>();
+    builder.Services.AddSingleton(TimeProvider.System);
     builder.Services.AddSingleton<IProcessedQuantFileStore, ProcessedQuantFileStore>();
     builder.Services.AddSingleton<IImportWriteSetBuilder, ImportWriteSetBuilder>();
     builder.Services.AddSingleton<IQuery2SelectionExportBuilder, Query2SelectionExportBuilder>();
@@ -352,6 +354,33 @@ static void MapDownloadEndpoints(WebApplication app)
     {
         var settings = await repository.GetQcResultSettingsAsync(cancellationToken);
         return Results.Ok(settings);
+    });
+
+    app.MapGet("/api/kanban", async (
+        string? date,
+        int? days,
+        IKanbanRepository repository,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken) =>
+    {
+        var now = timeProvider.GetLocalNow().DateTime;
+        var boardDate = now.Date;
+        if (!string.IsNullOrWhiteSpace(date) && !TryParseBatchDate(date, out boardDate))
+        {
+            return Results.BadRequest(new { message = "date must use yyyyMMdd format." });
+        }
+
+        var lookbackDays = days ?? KanbanBoardBuilder.DefaultLookbackDays;
+        if (lookbackDays < 1 || lookbackDays > KanbanBoardBuilder.MaxLookbackDays)
+        {
+            return Results.BadRequest(new { message = $"days must be between 1 and {KanbanBoardBuilder.MaxLookbackDays}." });
+        }
+
+        var snapshot = await repository.GetSnapshotAsync(
+            boardDate,
+            KanbanBoardBuilder.GetWindowStart(boardDate, lookbackDays),
+            cancellationToken);
+        return Results.Ok(KanbanBoardBuilder.Build(boardDate, lookbackDays, snapshot, now));
     });
 
     app.MapPut("/api/qc-result-settings", async (
