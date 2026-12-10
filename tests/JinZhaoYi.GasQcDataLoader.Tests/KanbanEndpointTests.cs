@@ -118,6 +118,12 @@ public sealed class KanbanEndpointTests
 
         // 頁首白底，下緣一條 4px 深藍粗線。
         css.Should().Contain("border-bottom: 4px solid #1d3c6e");
+
+        // logo 和作業頁一模一樣：同一張圖、同一個 class、同一組規則。
+        html.Should().Contain("<img class=\"brand-logo\" src=\"/image/jinzhaoyi-logo-cropped.jpg\"");
+        var styles = await client.GetStringAsync("/styles.css");
+        RuleBody(css, ".brand-logo").Should().Be(RuleBody(styles, ".brand-logo"));
+        css.Should().NotContain(".top img");
         css.Should().NotContain("border-radius").And.NotContain("box-shadow");
         script.Should().Contain("class=\"ok\"").And.Contain("class=\"ng\"").And.Contain("class=\"alert\"");
         script.Should().NotContain("badge");
@@ -152,6 +158,13 @@ public sealed class KanbanEndpointTests
         script.Should().Contain("document.querySelectorAll(\".tab-button[data-mode]\")");
         script.Should().Contain("location.href = els.kanbanTab.dataset.href");
         script.Should().NotContain("window.open");
+    }
+
+    private static string RuleBody(string css, string selector)
+    {
+        var match = Regex.Match(css, $@"(?m)^{Regex.Escape(selector)}\s*\{{([^}}]*)\}}");
+        match.Success.Should().BeTrue(because: $"{selector} rule should exist");
+        return Regex.Replace(match.Groups[1].Value, @"\s+", " ").Trim();
     }
 
     private sealed class KanbanApiFactory(

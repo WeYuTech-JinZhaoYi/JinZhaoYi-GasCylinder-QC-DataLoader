@@ -34,8 +34,13 @@ body {
   border-bottom: 4px solid #1d3c6e;
 }
 
-.top img {
-  height: 44px;
+/* 與作業頁 styles.css 的 .brand-logo 同一組規則，logo 大小比例一致。 */
+.brand-logo {
+  display: block;
+  width: auto;
+  max-width: 118px;
+  height: 28px;
+  object-fit: contain;
 }
 
 .top h1 {
