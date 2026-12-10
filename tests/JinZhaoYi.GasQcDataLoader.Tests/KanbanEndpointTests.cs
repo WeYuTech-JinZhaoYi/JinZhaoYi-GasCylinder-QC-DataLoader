@@ -119,8 +119,8 @@ public sealed class KanbanEndpointTests
         // 頁首白底，下緣一條 4px 深藍粗線。
         css.Should().Contain("border-bottom: 4px solid #1d3c6e");
 
-        // logo 和作業頁一模一樣：同一張圖、同一個 class、同一組規則。
-        html.Should().Contain("<img class=\"brand-logo\" src=\"/image/jinzhaoyi-logo-cropped.jpg\"");
+        // logo 和作業頁一模一樣：同一張圖、同一個 class、同一組規則；路徑用相對路徑，IIS 子應用程式（/JinZhaoYi.GasQcDataLoader）下才找得到。
+        html.Should().Contain("<img class=\"brand-logo\" src=\"image/jinzhaoyi-logo-cropped.jpg\"");
         var styles = await client.GetStringAsync("/styles.css");
         RuleBody(css, ".brand-logo").Should().Be(RuleBody(styles, ".brand-logo"));
         css.Should().NotContain(".top img");
