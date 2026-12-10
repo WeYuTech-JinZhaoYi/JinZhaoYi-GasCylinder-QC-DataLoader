@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using JinZhaoYi.GasQcDataLoader.DataModels;
 using JinZhaoYi.GasQcDataLoader.Services.Interface;
@@ -81,6 +82,36 @@ public sealed class KanbanEndpointTests
         repository.Calls.Should().BeEmpty();
         pageResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         (await pageResponse.Content.ReadAsStringAsync()).Should().Contain("kanban.js");
+    }
+
+    [Fact]
+    public async Task Page_has_every_element_the_script_renders_into_and_follows_shared_visual_spec()
+    {
+        await using var factory = new KanbanApiFactory(new StubKanbanRepository(), apiEnabled: true);
+        using var client = factory.CreateClient();
+
+        var html = await client.GetStringAsync("/kanban.html");
+        var script = await client.GetStringAsync("/kanban.js");
+        var css = await client.GetStringAsync("/kanban.css");
+
+        var ids = Regex.Matches(script, "\\$\\(\"([A-Za-z]+)\"\\)")
+            .Select(match => match.Groups[1].Value)
+            .Distinct()
+            .ToArray();
+        ids.Should().NotBeEmpty();
+        foreach (var id in ids)
+        {
+            html.Should().Contain($"id=\"{id}\"", because: $"kanban.js renders into #{id}");
+        }
+
+        // 共用規格：流程列依序為當日匯入 → 待計算批號 → QC 判定，不用「·」中點串字。
+        html.IndexOf("stage-imported", StringComparison.Ordinal)
+            .Should().BeLessThan(html.IndexOf("stage-pending", StringComparison.Ordinal));
+        html.IndexOf("stage-pending", StringComparison.Ordinal)
+            .Should().BeLessThan(html.IndexOf("stage-qc", StringComparison.Ordinal));
+        (html + script).Should().NotContain("·");
+        script.Should().Contain("■ 合格").And.Contain("■ 不合格");
+        css.Should().Contain("--base: #e6ebee").And.Contain("Bahnschrift").And.Contain("clip-path");
     }
 
     private sealed class KanbanApiFactory(

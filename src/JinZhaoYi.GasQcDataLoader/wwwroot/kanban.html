@@ -11,43 +11,60 @@
     <div class="board-title">
       <img class="board-logo" src="image/jinzhaoyi-logo-cropped.jpg" alt="金兆益科技">
       <div>
-        <h1>標準氣體 QC 看板</h1>
-        <p id="windowText">STD 計算 · 載入中</p>
+        <h1>電子看板<span class="board-site">標準氣體 QC</span></h1>
+        <p id="windowText" class="board-subtitle">載入中</p>
       </div>
     </div>
     <div class="board-status">
-      <div id="boardDate" class="board-date">----/--/--</div>
-      <div id="updateText" class="update-text">尚未更新</div>
+      <div id="boardDate" class="board-date num-font">----/--/--</div>
+      <div class="update-line">
+        <span id="statusDot" class="status-dot" aria-hidden="true"></span>
+        <span id="updateText" class="update-text">尚未更新</span>
+      </div>
     </div>
   </header>
 
   <main class="board">
-    <section class="tiles" aria-label="摘要">
-      <article class="tile">
-        <h2>當日 STD 匯入</h2>
-        <div class="tile-value"><span id="stdRows">-</span><small>筆</small></div>
-        <p id="stdLots" class="tile-note">-</p>
-      </article>
-      <article class="tile">
-        <h2>當日 PORT 匯入</h2>
-        <div class="tile-value"><span id="portRows">-</span><small>筆</small></div>
-        <p id="portLots" class="tile-note">-</p>
-      </article>
-      <article class="tile tile-warn">
-        <h2>待計算批號</h2>
-        <div class="tile-value"><span id="pendingCount">-</span><small>批</small></div>
-        <p class="tile-note">已匯入 PORT，尚未產出 Query2</p>
-      </article>
-      <article class="tile tile-pass">
-        <h2>當日 QC 合格</h2>
-        <div class="tile-value"><span id="dayPass">-</span><small>批</small></div>
-        <p id="windowPass" class="tile-note">-</p>
-      </article>
-      <article class="tile tile-fail">
-        <h2>當日 QC 不合格</h2>
-        <div class="tile-value"><span id="dayFail">-</span><small>批</small></div>
-        <p id="dayOther" class="tile-note">-</p>
-      </article>
+    <section class="flow-row" aria-label="流程">
+      <ol class="flow">
+        <li class="flow-step stage-imported">
+          <div class="flow-label">當日匯入</div>
+          <div class="flow-pair">
+            <div>
+              <div class="flow-number num-font"><span id="stdRows">-</span><small>筆</small></div>
+              <div class="flow-note">STD <span id="stdLots" class="num-font">-</span> 批號</div>
+            </div>
+            <div>
+              <div class="flow-number num-font"><span id="portRows">-</span><small>筆</small></div>
+              <div class="flow-note">PORT <span id="portLots" class="num-font">-</span> 批號</div>
+            </div>
+          </div>
+        </li>
+        <li class="flow-step stage-pending">
+          <div class="flow-label">待計算批號</div>
+          <div class="flow-number num-font"><span id="pendingCount">-</span><small>批</small></div>
+          <div class="flow-note">已匯入 PORT，尚未產出 Query2</div>
+        </li>
+        <li class="flow-step flow-step-last stage-qc">
+          <div class="flow-split">
+            <div class="flow-half stage-pass">
+              <div class="flow-label">QC 合格</div>
+              <div class="flow-number num-font"><span id="dayPass">-</span><small>批</small></div>
+              <div id="windowPass" class="flow-note">-</div>
+            </div>
+            <div class="flow-half stage-fail">
+              <div class="flow-label">QC 不合格</div>
+              <div class="flow-number num-font"><span id="dayFail">-</span><small>批</small></div>
+              <div id="dayOther" class="flow-note">-</div>
+            </div>
+          </div>
+        </li>
+      </ol>
+      <div id="todoBox" class="todo-box">
+        <div class="flow-label">待處理</div>
+        <div id="todoTotal" class="todo-number num-font">-</div>
+        <div class="todo-box-note">QC 不合格＋匯入錯誤</div>
+      </div>
     </section>
 
     <section class="panels">
@@ -79,14 +96,14 @@
         <p id="qcMore" class="more" hidden></p>
       </article>
 
-      <article class="panel panel-todo">
+      <article class="panel">
         <header class="panel-head">
           <h2>待處理事項</h2>
           <span id="todoHint" class="panel-hint"></span>
         </header>
-        <h3>QC 不合格 <span id="failCount" class="count-badge">0</span></h3>
+        <h3>QC 不合格<span id="failCount" class="count num-font">0</span></h3>
         <ul id="failList" class="todo-list"></ul>
-        <h3>匯入錯誤 <span id="errorCount" class="count-badge">0</span></h3>
+        <h3>匯入錯誤<span id="errorCount" class="count num-font">0</span></h3>
         <ul id="errorList" class="todo-list"></ul>
       </article>
     </section>

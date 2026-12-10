@@ -56,12 +56,12 @@ function formatClock(date) {
 function resultBadge(result) {
   const normalized = (result ?? "").trim().toLowerCase();
   if (normalized === "pass") {
-    return '<span class="result result-pass">合格</span>';
+    return '<span class="result result-pass">■ 合格</span>';
   }
   if (normalized === "fail") {
-    return '<span class="result result-fail">不合格</span>';
+    return '<span class="result result-fail">■ 不合格</span>';
   }
-  return `<span class="result result-other">${escapeHtml(result || "未回寫")}</span>`;
+  return `<span class="result result-other">■ ${escapeHtml(result || "未回寫")}</span>`;
 }
 
 function renderTable(bodyId, moreId, rows, columns, renderRow) {
@@ -99,21 +99,25 @@ function setBadge(id, count) {
 function render(board) {
   const windowLabel = `近 ${board.lookbackDays} 天（${formatDate(board.windowStartDate)} 起）`;
   $("boardDate").textContent = formatDate(board.date);
-  $("windowText").textContent = `STD 計算 · 待計算／待處理統計範圍：${windowLabel}`;
+  $("windowText").textContent = `待計算與待處理統計：${windowLabel}`;
 
   $("stdRows").textContent = board.imports.stdRows;
-  $("stdLots").textContent = `${board.imports.stdLots} 個批號`;
+  $("stdLots").textContent = board.imports.stdLots;
   $("portRows").textContent = board.imports.portRows;
-  $("portLots").textContent = `${board.imports.portLots} 個批號`;
+  $("portLots").textContent = board.imports.portLots;
   $("pendingCount").textContent = board.pending.lotCount;
   $("dayPass").textContent = board.qc.day.pass;
   $("dayFail").textContent = board.qc.day.fail;
-  $("windowPass").textContent = `近 ${board.lookbackDays} 天：合格 ${board.qc.window.pass}／不合格 ${board.qc.window.fail}`;
+  $("windowPass").textContent = `近 ${board.lookbackDays} 天 ${board.qc.window.pass} 批`;
   $("dayOther").textContent = board.qc.day.other > 0
     ? `另有 ${board.qc.day.other} 批查無寫回結果`
-    : "依壓力與濃度上下限判定";
+    : `近 ${board.lookbackDays} 天 ${board.qc.window.fail} 批`;
   $("pendingHint").textContent = windowLabel;
   $("todoHint").textContent = windowLabel;
+
+  const todoTotal = board.todo.qcFailLots.length + board.todo.importErrorCount;
+  $("todoTotal").textContent = todoTotal;
+  $("todoBox").classList.toggle("is-alert", todoTotal > 0);
 
   renderTable("pendingRows", "pendingMore", board.pending.lots, 4, (lot) => `
     <tr>
@@ -135,20 +139,21 @@ function render(board) {
   setBadge("failCount", failLots.length);
   renderList("failList", failLots, failLots.length, (lot) => `
     <li>
-      <div class="todo-main"><span>${escapeHtml(lot.lotNo)} ${escapeHtml(lot.sampleName || "")}</span><span>${formatDateTime(lot.lastExportedAt)}</span></div>
+      <div class="todo-main"><span><span class="num-font">${escapeHtml(lot.lotNo)}</span>${lot.sampleName ? `<span class="todo-tag">${escapeHtml(lot.sampleName)}</span>` : ""}</span><span>${formatDateTime(lot.lastExportedAt)}</span></div>
       <div class="todo-detail">${escapeHtml(lot.failDesc || "未記錄不合格原因")}</div>
     </li>`, "無");
 
   setBadge("errorCount", board.todo.importErrorCount);
   renderList("errorList", board.todo.importErrors, board.todo.importErrorCount, (error) => `
-    <li class="is-error">
-      <div class="todo-main"><span>${escapeHtml(error.errorType || "匯入錯誤")}${error.lotNo ? ` · ${escapeHtml(error.lotNo)}` : ""}${error.port ? ` · PORT ${escapeHtml(error.port)}` : ""}</span><span>${formatDateTime(error.lastOccurredAt)}${error.occurrenceCount > 1 ? `（${error.occurrenceCount} 次）` : ""}</span></div>
+    <li>
+      <div class="todo-main"><span>${escapeHtml(error.errorType || "匯入錯誤")}${error.lotNo ? `<span class="todo-tag">批號 ${escapeHtml(error.lotNo)}</span>` : ""}${error.port ? `<span class="todo-tag">PORT ${escapeHtml(error.port)}</span>` : ""}</span><span>${formatDateTime(error.lastOccurredAt)}${error.occurrenceCount > 1 ? `（${error.occurrenceCount} 次）` : ""}</span></div>
       <div class="todo-detail">${escapeHtml(error.message || "")}${error.suggestedAction ? `<br>建議：${escapeHtml(error.suggestedAction)}` : ""}</div>
     </li>`, "無");
 }
 
 async function refresh() {
   const updateText = $("updateText");
+  const updateLine = updateText.parentElement;
   try {
     const response = await fetch(buildApiUrl(), { cache: "no-store" });
     const payload = await response.json().catch(() => null);
@@ -156,11 +161,11 @@ async function refresh() {
       throw new Error(payload?.message || `HTTP ${response.status}`);
     }
     render(payload);
-    updateText.textContent = `最後更新 ${formatClock(new Date())}，每 60 秒自動更新`;
-    updateText.classList.remove("is-error");
+    updateText.textContent = `${formatClock(new Date())} 更新，每 60 秒自動更新`;
+    updateLine.classList.remove("is-error");
   } catch (error) {
-    updateText.textContent = `更新失敗（${formatClock(new Date())}）：${error.message}；顯示上一次資料`;
-    updateText.classList.add("is-error");
+    updateText.textContent = `${formatClock(new Date())} 更新失敗：${error.message}，顯示上一次資料`;
+    updateLine.classList.add("is-error");
   }
 }
 
