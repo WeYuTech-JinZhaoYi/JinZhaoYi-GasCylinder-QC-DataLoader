@@ -104,14 +104,20 @@ public sealed class KanbanEndpointTests
             html.Should().Contain($"id=\"{id}\"", because: $"kanban.js renders into #{id}");
         }
 
-        // 共用規格：流程列依序為當日匯入 → 待計算批號 → QC 判定，不用「·」中點串字。
-        html.IndexOf("stage-imported", StringComparison.Ordinal)
-            .Should().BeLessThan(html.IndexOf("stage-pending", StringComparison.Ordinal));
-        html.IndexOf("stage-pending", StringComparison.Ordinal)
-            .Should().BeLessThan(html.IndexOf("stage-qc", StringComparison.Ordinal));
+        // 規格第 2 版：沿用原系統 styles.css，看板 CSS 只補大螢幕需要的部分，不自帶色碼或字型。
+        html.IndexOf("href=\"styles.css\"", StringComparison.Ordinal)
+            .Should().BeGreaterThan(0)
+            .And.BeLessThan(html.IndexOf("href=\"kanban.css\"", StringComparison.Ordinal));
+        html.Should().Contain("class=\"site-header\"")
+            .And.Contain("class=\"topbar\"")
+            .And.Contain("class=\"summary-grid kanban-summary\"")
+            .And.Contain("class=\"panel-header\"");
+        css.Should().NotMatchRegex("#[0-9a-fA-F]{3,8}\\b");
+        css.Should().NotContain("font-family");
+        css.Should().Contain("var(--danger)").And.Contain("var(--accent)");
+        html.Should().Contain("class=\"status-ok\"").And.Contain("class=\"status-error\"");
+        script.Should().Contain("badge status-ok").And.Contain("badge status-error");
         (html + script).Should().NotContain("·");
-        script.Should().Contain("■ 合格").And.Contain("■ 不合格");
-        css.Should().Contain("--base: #e6ebee").And.Contain("Bahnschrift").And.Contain("clip-path");
     }
 
     private sealed class KanbanApiFactory(

@@ -1,10 +1,12 @@
-// A 電子看板：只讀 /api/kanban，每 60 秒重新整理；連線失敗時保留上一份資料並標紅。
+// STD 電子看板：只讀 /api/kanban，每 60 秒重新整理；連線失敗時保留上一次資料並標紅。
+// 清單超過一個畫面時每 15 秒自動翻頁。
 const REFRESH_MS = 60_000;
-const MAX_TABLE_ROWS = 12;
-const MAX_TODO_ROWS = 6;
+const PAGE_MS = 15_000;
+const MAX_TODO_ROWS = 4;
 const API_BASE_URL = window.GAS_QC_API_BASE_URL ?? location.pathname.replace(/\/[^/]*$/, "");
 
 const $ = (id) => document.getElementById(id);
+const pagers = {};
 
 function buildApiUrl() {
   const page = new URLSearchParams(location.search);
@@ -56,41 +58,75 @@ function formatClock(date) {
 function resultBadge(result) {
   const normalized = (result ?? "").trim().toLowerCase();
   if (normalized === "pass") {
-    return '<span class="result result-pass">■ 合格</span>';
+    return '<span class="badge status-ok">合格</span>';
   }
   if (normalized === "fail") {
-    return '<span class="result result-fail">■ 不合格</span>';
+    return '<span class="badge status-error">不合格</span>';
   }
-  return `<span class="result result-other">■ ${escapeHtml(result || "未回寫")}</span>`;
+  return `<span class="badge">${escapeHtml(result || "未回寫")}</span>`;
 }
 
-function renderTable(bodyId, moreId, rows, columns, renderRow) {
+function renderTable(bodyId, pageTextId, rows, columns, renderRow) {
   const body = $(bodyId);
-  const more = $(moreId);
-  if (rows.length === 0) {
-    body.innerHTML = `<tr><td class="empty" colspan="${columns}">無</td></tr>`;
-    more.hidden = true;
-    return;
-  }
-  body.innerHTML = rows.slice(0, MAX_TABLE_ROWS).map(renderRow).join("");
-  more.hidden = rows.length <= MAX_TABLE_ROWS;
-  more.textContent = `另有 ${rows.length - MAX_TABLE_ROWS} 筆未顯示`;
+  body.innerHTML = rows.length === 0
+    ? `<tr><td class="empty" colspan="${columns}">無</td></tr>`
+    : rows.map(renderRow).join("");
+  paginate(bodyId, pageTextId);
 }
 
-function renderList(listId, items, total, renderItem, emptyText) {
-  const list = $(listId);
-  if (items.length === 0) {
-    list.innerHTML = `<li class="empty">${emptyText}</li>`;
-    return;
+// 依面板實際高度算一頁放幾列，超過就分頁。
+function paginate(bodyId, pageTextId) {
+  const body = $(bodyId);
+  const rows = [...body.rows];
+  rows.forEach((row) => { row.hidden = false; });
+  const container = body.closest(".kanban-body");
+  let used = body.parentElement.tHead.offsetHeight;
+  let size = 0;
+  for (const row of rows) {
+    if (used + row.offsetHeight > container.clientHeight) {
+      break;
+    }
+    used += row.offsetHeight;
+    size += 1;
   }
+  size = Math.max(size, 1);
+  const pages = Math.max(Math.ceil(rows.length / size), 1);
+  const previous = pagers[bodyId]?.page ?? 0;
+  pagers[bodyId] = { pageTextId, size, pages, page: previous < pages ? previous : 0 };
+  showPage(bodyId);
+}
+
+function showPage(bodyId) {
+  const pager = pagers[bodyId];
+  const start = pager.page * pager.size;
+  [...$(bodyId).rows].forEach((row, index) => {
+    row.hidden = index < start || index >= start + pager.size;
+  });
+  const pageText = $(pager.pageTextId);
+  pageText.hidden = pager.pages <= 1;
+  pageText.textContent = `第 ${pager.page + 1}／${pager.pages} 頁，每 15 秒換頁`;
+}
+
+function turnPages() {
+  for (const [bodyId, pager] of Object.entries(pagers)) {
+    if (pager.pages > 1) {
+      pager.page = (pager.page + 1) % pager.pages;
+      showPage(bodyId);
+    }
+  }
+}
+
+function renderTodo(listId, items, total, renderItem) {
   const shown = items.slice(0, MAX_TODO_ROWS).map(renderItem);
-  if (total > MAX_TODO_ROWS) {
-    shown.push(`<li class="empty">另有 ${total - MAX_TODO_ROWS} 筆未顯示</li>`);
+  if (items.length === 0) {
+    shown.push('<div class="empty">無</div>');
+  } else if (total > MAX_TODO_ROWS) {
+    shown.push(`<div class="kanban-page-text">另有 ${total - MAX_TODO_ROWS} 筆未顯示</div>`);
   }
-  list.innerHTML = shown.join("");
+  $(listId).innerHTML = shown.join("");
 }
 
-function setBadge(id, count) {
+function setCount(id, count) {
   const badge = $(id);
   badge.textContent = count;
   badge.classList.toggle("is-alert", count > 0);
@@ -119,7 +155,7 @@ function render(board) {
   $("todoTotal").textContent = todoTotal;
   $("todoBox").classList.toggle("is-alert", todoTotal > 0);
 
-  renderTable("pendingRows", "pendingMore", board.pending.lots, 4, (lot) => `
+  renderTable("pendingRows", "pendingPage", board.pending.lots, 4, (lot) => `
     <tr>
       <td>${escapeHtml(lot.lotNo)}</td>
       <td>${escapeHtml(lot.sampleName || "-")}</td>
@@ -127,7 +163,7 @@ function render(board) {
       <td>${formatDateTime(lot.lastImportedAt)}</td>
     </tr>`);
 
-  renderTable("qcRows", "qcMore", board.qc.dayLots, 4, (lot) => `
+  renderTable("qcRows", "qcPage", board.qc.dayLots, 4, (lot) => `
     <tr>
       <td>${escapeHtml(lot.lotNo)}</td>
       <td>${escapeHtml(lot.sampleName || "-")}</td>
@@ -136,24 +172,30 @@ function render(board) {
     </tr>`);
 
   const failLots = board.todo.qcFailLots;
-  setBadge("failCount", failLots.length);
-  renderList("failList", failLots, failLots.length, (lot) => `
-    <li>
-      <div class="todo-main"><span><span class="num-font">${escapeHtml(lot.lotNo)}</span>${lot.sampleName ? `<span class="todo-tag">${escapeHtml(lot.sampleName)}</span>` : ""}</span><span>${formatDateTime(lot.lastExportedAt)}</span></div>
-      <div class="todo-detail">${escapeHtml(lot.failDesc || "未記錄不合格原因")}</div>
-    </li>`, "無");
+  setCount("failCount", failLots.length);
+  renderTodo("failList", failLots, failLots.length, (lot) => `
+    <div class="row-item missing">
+      <div class="title-line"><span>${escapeHtml(lot.lotNo)}　${escapeHtml(lot.sampleName || "")}</span><span class="when">${formatDateTime(lot.lastExportedAt)}</span></div>
+      <div class="meta">${escapeHtml(lot.failDesc || "未記錄不合格原因")}</div>
+    </div>`);
 
-  setBadge("errorCount", board.todo.importErrorCount);
-  renderList("errorList", board.todo.importErrors, board.todo.importErrorCount, (error) => `
-    <li>
-      <div class="todo-main"><span>${escapeHtml(error.errorType || "匯入錯誤")}${error.lotNo ? `<span class="todo-tag">批號 ${escapeHtml(error.lotNo)}</span>` : ""}${error.port ? `<span class="todo-tag">PORT ${escapeHtml(error.port)}</span>` : ""}</span><span>${formatDateTime(error.lastOccurredAt)}${error.occurrenceCount > 1 ? `（${error.occurrenceCount} 次）` : ""}</span></div>
-      <div class="todo-detail">${escapeHtml(error.message || "")}${error.suggestedAction ? `<br>建議：${escapeHtml(error.suggestedAction)}` : ""}</div>
-    </li>`, "無");
+  setCount("errorCount", board.todo.importErrorCount);
+  renderTodo("errorList", board.todo.importErrors, board.todo.importErrorCount, (error) => {
+    const where = [
+      error.lotNo ? `批號 ${escapeHtml(error.lotNo)}` : "",
+      error.port ? `PORT ${escapeHtml(error.port)}` : ""
+    ].filter(Boolean).join("，");
+    const times = error.occurrenceCount > 1 ? `（${error.occurrenceCount} 次）` : "";
+    return `
+    <div class="row-item missing">
+      <div class="title-line"><span>${escapeHtml(error.errorType || "匯入錯誤")}</span><span class="when">${formatDateTime(error.lastOccurredAt)}${times}</span></div>
+      <div class="meta">${where ? `${where}：` : ""}${escapeHtml(error.message || "")}${error.suggestedAction ? `<br>建議：${escapeHtml(error.suggestedAction)}` : ""}</div>
+    </div>`;
+  });
 }
 
 async function refresh() {
   const updateText = $("updateText");
-  const updateLine = updateText.parentElement;
   try {
     const response = await fetch(buildApiUrl(), { cache: "no-store" });
     const payload = await response.json().catch(() => null);
@@ -162,12 +204,24 @@ async function refresh() {
     }
     render(payload);
     updateText.textContent = `${formatClock(new Date())} 更新，每 60 秒自動更新`;
-    updateLine.classList.remove("is-error");
+    updateText.classList.remove("error");
   } catch (error) {
     updateText.textContent = `${formatClock(new Date())} 更新失敗：${error.message}，顯示上一次資料`;
-    updateLine.classList.add("is-error");
+    updateText.classList.add("error");
   }
 }
 
+function tickClock() {
+  $("clockText").textContent = formatClock(new Date());
+}
+
+tickClock();
+setInterval(tickClock, 1000);
 refresh();
 setInterval(refresh, REFRESH_MS);
+setInterval(turnPages, PAGE_MS);
+window.addEventListener("resize", () => {
+  for (const [bodyId, pager] of Object.entries(pagers)) {
+    paginate(bodyId, pager.pageTextId);
+  }
+});

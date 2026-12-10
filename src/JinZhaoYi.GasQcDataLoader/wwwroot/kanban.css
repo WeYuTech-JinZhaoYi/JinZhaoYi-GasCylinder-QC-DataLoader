@@ -1,519 +1,236 @@
-/* 電子看板共用視覺：淺色儀器面板（與 ISTD 看板同一套規格）。 */
-:root {
-  color-scheme: light;
-  --base: #e6ebee;
-  --surface: #ffffff;
-  --ink: #14212b;
-  --muted: #5b6b77;
-  --line: #c9d3d9;
-  --slate: #7d8b96;
-  --blue: #1f6fb2;
-  --amber: #c98a00;
-  --green: #1e8e5a;
-  --red: #c8322b;
-  --font-num: "Bahnschrift", "DIN Alternate", "Segoe UI", sans-serif;
-  --font-text: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
-  --arrow: 1.6rem;
-  --seam: 0.35rem;
+/*
+ * 看板只補大螢幕需要的部分；頁首、面板、徽章、顏色全部沿用 styles.css。
+ * 不在這裡新增色碼，狀態色一律用 styles.css 的變數。
+ */
+
+/* 全螢幕不捲動：頁首 35px，下方留給固定頁尾。 */
+.kanban-page {
+  height: 100vh;
+  overflow: hidden;
 }
 
-* {
-  box-sizing: border-box;
+.kanban-page .app-shell {
+  height: calc(100vh - 35px);
+  min-height: 0;
+  padding: 14px 0 40px;
 }
 
-[hidden] {
-  display: none !important;
+/* 從 3～5 公尺外看：字級放大，數字等寬。 */
+.kanban-page .topbar h1 {
+  font-size: clamp(25px, 1.9vw, 36px);
 }
 
-html {
-  font-size: clamp(14px, 1.04vw, 22px);
+.kanban-page .subtitle {
+  font-size: clamp(14px, 0.95vw, 18px);
 }
 
-html,
-body {
-  margin: 0;
-  min-height: 100%;
+.kanban-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
 }
 
-body {
-  background: var(--base);
-  color: var(--ink);
-  font-family: var(--font-text);
-  font-size: 1rem;
-}
-
-.num-font,
-td,
-.flow-number,
-.todo-number,
-.board-date {
-  font-family: var(--font-num);
+.kanban-date {
+  font-size: clamp(24px, 1.9vw, 36px);
   font-variant-numeric: tabular-nums;
+  line-height: 1.1;
 }
 
-/* 頁首 */
-.board-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.8rem 1.5rem;
-  border-bottom: 3px solid var(--ink);
-  background: var(--surface);
+.kanban-status .status-line {
+  min-height: 0;
+  margin: 4px 0 0;
+  font-size: clamp(13px, 0.85vw, 16px);
 }
 
-.board-title {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
+.kanban-summary {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
-.board-logo {
-  height: 2.8rem;
+.kanban-page .summary-grid span {
+  font-size: clamp(13px, 0.95vw, 18px);
 }
 
-h1 {
-  margin: 0;
-  font-size: 1.8rem;
-  font-weight: 700;
-}
-
-.board-site {
-  margin-left: 1em;
-  color: var(--muted);
-  font-size: 0.8em;
-}
-
-.board-subtitle {
-  margin: 0.2rem 0 0;
-  color: var(--muted);
-  font-size: 0.95rem;
-}
-
-.board-status {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.board-date {
-  padding-right: 1rem;
-  border-right: 2px solid var(--line);
-  font-size: 2rem;
-  font-weight: 600;
-}
-
-.update-line {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--muted);
-}
-
-.status-dot {
-  width: 0.8rem;
-  height: 0.8rem;
-  border-radius: 50%;
-  background: var(--green);
-}
-
-.update-line.is-error {
-  color: var(--red);
-  font-weight: 700;
-}
-
-.update-line.is-error .status-dot {
-  background: var(--red);
-  animation: blink 1.6s ease-in-out infinite;
-}
-
-@keyframes blink {
-  50% {
-    opacity: 0.25;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .update-line.is-error .status-dot {
-    animation: none;
-  }
-}
-
-.board {
-  display: grid;
-  gap: 1.2rem;
-  padding: 1.2rem 1.5rem 1.5rem;
-}
-
-/* 箭頭流程列 */
-.flow-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 1.5rem;
-  align-items: stretch;
-}
-
-.flow {
-  display: flex;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.flow-step {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 0.7rem calc(var(--arrow) + 0.8rem) 0.8rem calc(var(--arrow) + 1rem);
-  color: #ffffff;
-  clip-path: polygon(0 0, calc(100% - var(--arrow)) 0, 100% 50%, calc(100% - var(--arrow)) 100%, 0 100%, var(--arrow) 50%);
-}
-
-.flow-step + .flow-step {
-  margin-left: calc(var(--seam) - var(--arrow));
-}
-
-.flow-step:first-child {
-  padding-left: 1.2rem;
-  clip-path: polygon(0 0, calc(100% - var(--arrow)) 0, 100% 50%, calc(100% - var(--arrow)) 100%, 0 100%);
-}
-
-.stage-imported {
-  flex-grow: 1.35;
-  background: var(--slate);
-}
-
-.stage-pending {
-  background: var(--amber);
-}
-
-.stage-qc {
-  flex-grow: 1.6;
-  padding: 0;
-}
-
-.stage-pass {
-  background: var(--green);
-}
-
-.stage-fail {
-  background: var(--red);
-}
-
-.flow-split {
-  display: flex;
-  height: 100%;
-}
-
-.flow-half {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 0.7rem 0.8rem 0.8rem;
-}
-
-.flow-half:first-child {
-  padding-left: calc(var(--arrow) + 1rem);
-}
-
-.flow-half:last-child {
-  padding-right: calc(var(--arrow) + 0.8rem);
-}
-
-.flow-pair {
-  display: flex;
-  gap: 1.6rem;
-}
-
-.flow-label {
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-.flow-number {
-  font-size: 3.4rem;
-  font-weight: 600;
+.kanban-page .summary-grid strong {
+  margin-top: 4px;
+  font-size: clamp(36px, 3.2vw, 60px);
+  font-variant-numeric: tabular-nums;
   line-height: 1.05;
 }
 
-.flow-number small {
-  margin-left: 0.25rem;
-  font-family: var(--font-text);
-  font-size: 1rem;
-  font-weight: 700;
+.kanban-page .summary-grid .kanban-note {
+  margin-top: 4px;
+  font-size: clamp(12px, 0.8vw, 15px);
 }
 
-.flow-note {
-  font-size: 0.85rem;
-  opacity: 0.92;
+/* 狀態色：完成／合格 = success，錯誤／不合格／待處理 = danger，進行中 = accent。 */
+.status-progress {
+  color: var(--accent);
 }
 
-.todo-box {
-  min-width: 10rem;
-  padding: 0.7rem 1.2rem 0.8rem;
-  border: 3px solid var(--slate);
-  background: var(--surface);
-  color: var(--slate);
+#todoBox.is-alert {
+  border-color: var(--danger);
 }
 
-.todo-box.is-alert {
-  border-color: var(--red);
-  color: var(--red);
+#todoBox.is-alert strong {
+  color: var(--danger);
 }
 
-.todo-number {
-  font-size: 3.4rem;
-  font-weight: 600;
-  line-height: 1.05;
+.kanban-workspace {
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr);
 }
 
-.todo-box-note {
-  color: var(--muted);
-  font-size: 0.85rem;
+.kanban-workspace .panel {
+  min-height: 0;
 }
 
-/* 下方三欄清單 */
-.panels {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1.15fr;
-  gap: 1.2rem;
-  align-items: start;
+.kanban-page .panel-header h2 {
+  font-size: clamp(16px, 1.25vw, 24px);
 }
 
-.panel {
-  min-width: 0;
-  padding: 0.8rem 1rem 1rem;
-  border-top: 3px solid var(--ink);
-  background: var(--surface);
+.kanban-page .panel-header .badge {
+  font-size: clamp(12px, 0.8vw, 15px);
 }
 
-.panel-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.8rem;
-  margin-bottom: 0.4rem;
+.kanban-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px 14px 10px;
+  overflow: hidden;
 }
 
-.panel h2 {
-  margin: 0;
-  font-size: 1.3rem;
-}
-
-.panel-hint {
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
-table {
+.kanban-table {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
 }
 
-th,
-td {
-  padding: 0.45rem 0.4rem;
-  text-align: left;
+.kanban-table th,
+.kanban-table td {
+  padding: 8px 6px;
   overflow: hidden;
+  text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-th {
-  border-bottom: 2px solid var(--ink);
-  color: var(--muted);
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-td {
   border-bottom: 1px solid var(--line);
-  font-size: 1.05rem;
 }
 
-.num {
+.kanban-table th {
+  color: var(--muted);
+  font-size: clamp(12px, 0.8vw, 15px);
+  font-weight: 650;
+  border-bottom-color: var(--line-strong);
+}
+
+.kanban-table td {
+  font-size: clamp(15px, 1.1vw, 21px);
+  font-variant-numeric: tabular-nums;
+}
+
+.kanban-table .num {
   text-align: right;
 }
 
-.col-lot {
-  width: 8.2rem;
-}
-
-.col-num {
-  width: 3.6rem;
-}
-
-.col-result {
-  width: 5.6rem;
-}
-
-.col-time {
-  width: 7rem;
-}
-
-.empty {
-  color: var(--muted);
+.kanban-table .empty {
   text-align: center;
 }
 
-.result {
-  font-family: var(--font-text);
-  font-weight: 700;
+.kanban-table .col-lot {
+  width: 9.2em;
 }
 
-.result-pass {
-  color: var(--green);
+.kanban-table .col-num {
+  width: 4.2em;
 }
 
-.result-fail {
-  color: var(--red);
+.kanban-table .col-result {
+  width: 7.4em;
 }
 
-.result-other {
-  color: var(--muted);
+.kanban-table .col-time {
+  width: 8.2em;
 }
 
-.more {
-  margin: 0.5rem 0 0;
-  color: var(--muted);
-  font-size: 0.85rem;
+.kanban-table .badge {
+  font-weight: 650;
 }
 
-.panel h3 {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin: 0.7rem 0 0.4rem;
-  font-size: 1.05rem;
+/* QC 結果徽章：沿用 .badge，外框與字色用狀態變數。 */
+.badge.status-ok,
+.badge.status-error {
+  background: var(--surface);
+  border: 1px solid currentColor;
 }
 
-.count {
-  min-width: 1.8rem;
-  padding: 0 0.4rem;
-  border: 2px solid var(--slate);
-  color: var(--slate);
-  text-align: center;
-}
-
-.count.is-alert {
-  border-color: var(--red);
-  color: var(--red);
-}
-
-.todo-list {
+.kanban-page-text {
+  flex: 0 0 auto;
   margin: 0;
-  padding: 0;
-  list-style: none;
+  padding: 6px 14px 10px;
+  color: var(--muted);
+  font-size: clamp(12px, 0.8vw, 15px);
+  text-align: right;
 }
 
-.todo-list li {
-  margin-bottom: 0.4rem;
-  padding: 0.45rem 0.7rem;
-  border-left: 5px solid var(--red);
-  background: #f9e9e8;
-}
-
-.todo-list li.empty {
-  border-left-color: var(--line);
-  background: transparent;
-  text-align: left;
-}
-
-.todo-main {
+.kanban-todo h3 {
   display: flex;
-  justify-content: space-between;
-  gap: 0.8rem;
-  font-weight: 700;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0 0;
+  font-size: clamp(15px, 1.05vw, 20px);
+  font-weight: 650;
 }
 
-.todo-main > span:last-child {
-  flex: none;
-  font-family: var(--font-num);
+.kanban-todo .badge.is-alert {
+  color: var(--surface);
+  background: var(--danger);
+}
+
+.kanban-todo .row-item {
+  display: block;
+}
+
+.kanban-todo .title-line {
+  justify-content: space-between;
+  font-size: clamp(14px, 1vw, 19px);
+  font-weight: 650;
+}
+
+.kanban-todo .meta {
+  margin-top: 2px;
+  font-size: clamp(12px, 0.85vw, 16px);
+}
+
+.kanban-todo .title-line .when {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.todo-tag {
-  margin-left: 0.6em;
-  color: var(--muted);
-  font-weight: 400;
-  white-space: nowrap;
-}
+/* 窄螢幕（非看板情境）改回可捲動。 */
+@media (max-width: 1100px) {
+  .kanban-page {
+    height: auto;
+    overflow: auto;
+  }
 
-.todo-detail {
-  margin-top: 0.15rem;
-  color: var(--muted);
-  font-size: 0.9rem;
-  overflow-wrap: anywhere;
-}
+  .kanban-page .app-shell {
+    height: auto;
+  }
 
-@media (max-width: 1280px) {
-  .panels {
-    grid-template-columns: 1fr;
+  .kanban-summary {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+
+  .kanban-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kanban-body {
+    overflow: visible;
   }
 }
 
-/* 窄螢幕：流程列改成兩欄方塊，不做箭頭 */
-@media (max-width: 900px) {
-  .board-header {
-    flex-wrap: wrap;
-  }
-
-  .board-header,
-  .board {
-    padding-right: 16px;
-    padding-left: 16px;
-  }
-
-  .flow-row {
-    grid-template-columns: 1fr;
-  }
-
-  .flow {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
-  }
-
-  .flow-step,
-  .flow-step:first-child {
-    margin-left: 0;
-    padding: 0.7rem 0.9rem;
-    clip-path: none;
-  }
-
-  .stage-qc {
-    grid-column: 1 / -1;
-    padding: 0;
-  }
-
-  .flow-half,
-  .flow-half:first-child,
-  .flow-half:last-child {
-    padding: 0.7rem 0.9rem;
-  }
-
-  .flow-pair {
-    flex-wrap: wrap;
-    gap: 0.8rem;
-  }
-
-  .flow-number,
-  .todo-number {
-    font-size: 2.4rem;
-  }
-}
-
-@media (max-width: 640px) {
-  html {
-    font-size: 15px;
-  }
-
-  .board-status {
-    flex-wrap: wrap;
-  }
-
-  .board-site {
-    display: block;
-    margin-left: 0;
+@media (max-width: 720px) {
+  .kanban-status {
+    align-items: flex-start;
   }
 }
